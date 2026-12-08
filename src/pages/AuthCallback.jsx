@@ -4,6 +4,7 @@ import FullPageLoader from "@/components/FullPageLoader";
 import { useAuth } from "@/hooks/useAuth";
 import { authService } from "@/services/authService";
 import { toast } from "sonner";
+import { getAfterLoginPath } from "@/utils/afterLogin";
 
 const AuthCallback = () => {
   const navigate = useNavigate();
@@ -29,7 +30,7 @@ const AuthCallback = () => {
           navigate("/complete-profile", { replace: true });
           return;
         }
-        navigate("/", { replace: true });
+        navigate(getAfterLoginPath(), { replace: true });
       } catch (e) {
         localStorage.removeItem("token");
         setError("Login failed");

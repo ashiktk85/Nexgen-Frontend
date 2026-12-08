@@ -1,9 +1,9 @@
 import React, { useEffect, useState, useMemo, useRef } from "react";
 import { FaSearch, FaTh, FaList } from "react-icons/fa";
 import { RxCross2 } from "react-icons/rx";
-import { SlidersHorizontal, ChevronDown } from "lucide-react";
+import { SlidersHorizontal, ChevronDown, PlusSquare } from "lucide-react";
 import { toast } from "sonner";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import FeaturedJobCard from "@/components/User/FeaturedJobCard";
 import JobCard from "@/components/User/JobCard";
@@ -129,6 +129,11 @@ const globalStyle = `
   .ajp-filter-toggle { display:none; align-items:center; gap:7px; padding:10px 16px; background:#fff; color:#121A2D; border:1.5px solid #d8e0ea; border-radius:10px; font-size:12px; font-weight:700; cursor:pointer; font-family:'Plus Jakarta Sans',sans-serif; letter-spacing:0.04em; text-transform:uppercase; white-space:nowrap; flex-shrink:0; }
   .ajp-filter-toggle:hover { border-color:#0058be; color:#0058be; }
   .ajp-results-badge { display:flex; align-items:center; background:#fff; border:1.5px solid #e2e8f0; border-radius:12px; padding:10px 16px; gap:6px; white-space:nowrap; box-shadow:0 2px 8px rgba(0,0,0,0.04); flex-shrink:0; }
+  .ajp-hero-row { display:flex; align-items:flex-end; justify-content:space-between; gap:20px; flex-wrap:wrap; }
+  .ajp-post-cta { display:flex; align-items:center; gap:16px; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.22); border-radius:14px; padding:14px 16px; max-width:100%; }
+  .ajp-post-cta-btn { display:inline-flex; align-items:center; gap:6px; background:#fff; color:#0058be; font-weight:700; font-size:13.5px; padding:10px 16px; border-radius:10px; text-decoration:none; white-space:nowrap; box-shadow:0 4px 14px rgba(0,0,0,0.15); transition:transform .15s ease; }
+  .ajp-post-cta-btn:hover { transform:translateY(-1px); }
+  @media (max-width:640px) { .ajp-post-cta { width:100%; justify-content:space-between; } }
   .ajp-view-toggle { display:flex; background:#fff; border:1.5px solid #e2e8f0; border-radius:12px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,0.04); flex-shrink:0; }
 
   /* Jobs grid — 3 columns on desktop = 4 rows per page (12 jobs) */
@@ -689,14 +694,30 @@ const AllJobsPage = () => {
           <div style={{ position:"absolute", top:-40, right:0, width:180, height:180, borderRadius:"50%", background:"rgba(0,88,190,0.28)", filter:"blur(50px)", transform:"translateX(40%)" }} />
           <div style={{ position:"absolute", bottom:-20, left:"30%", width:150, height:150, borderRadius:"50%", background:"rgba(33,112,228,0.18)", filter:"blur(40px)" }} />
           <div style={{ maxWidth:1440, margin:"0 auto", padding:"0 3px", position:"relative", zIndex:1 }}>
-            <motion.div initial={{ opacity:0,y:-10 }} animate={{ opacity:1,y:0 }} transition={{ duration:0.5 }}>
-              <p style={{ color:"#8ec5f0", fontSize:13, fontWeight:500, marginBottom:6, letterSpacing:"0.05em", textTransform:"uppercase" }}>Discover opportunities</p>
-              <h1 style={{ color:"#fff", fontSize:"clamp(20px,4vw,32px)", fontWeight:800, margin:0, letterSpacing:"-0.02em" }}>
-                Mobile Repair Jobs{locationLabel ? ` in ${locationLabel}` : " Worldwide"}
-              </h1>
-              <p style={{ color:"#b6d4f0", fontSize:14, marginTop:8, fontWeight:400 }}>
-                {totalCount} positions available — Chip-level, Android, iPhone, &amp; Management Roles
-              </p>
+            <motion.div initial={{ opacity:0,y:-10 }} animate={{ opacity:1,y:0 }} transition={{ duration:0.5 }} className="ajp-hero-row">
+              <div style={{ minWidth:0 }}>
+                <p style={{ color:"#8ec5f0", fontSize:13, fontWeight:500, marginBottom:6, letterSpacing:"0.05em", textTransform:"uppercase" }}>Discover opportunities</p>
+                <h1 style={{ color:"#fff", fontSize:"clamp(20px,4vw,32px)", fontWeight:800, margin:0, letterSpacing:"-0.02em" }}>
+                  Mobile Repair Jobs{locationLabel ? ` in ${locationLabel}` : " Worldwide"}
+                </h1>
+                <p style={{ color:"#b6d4f0", fontSize:14, marginTop:8, fontWeight:400 }}>
+                  {totalCount} positions available — Chip-level, Android, iPhone, &amp; Management Roles
+                </p>
+              </div>
+
+              {/* Hiring CTA — same account, switches to the hiring dashboard */}
+              <div className="ajp-post-cta">
+                <div style={{ minWidth:0 }}>
+                  <p style={{ color:"#fff", fontSize:15, fontWeight:700, margin:0 }}>Want to post a job?</p>
+                  <p style={{ color:"#b6d4f0", fontSize:12.5, margin:"4px 0 0" }}>
+                    Hire mobile technicians with your same account — it's free.
+                  </p>
+                </div>
+                <Link to="/switch-to-hiring" className="ajp-post-cta-btn">
+                  <PlusSquare size={15} />
+                  Post a Job
+                </Link>
+              </div>
             </motion.div>
           </div>
         </div>
@@ -829,7 +850,7 @@ const AllJobsPage = () => {
                     <li>Select a different Kerala district</li>
                     <li>Check back soon — new jobs posted daily</li>
                   </ul>
-                  <a href="/employer/register"
+                  <a href="/switch-to-hiring"
                     style={{ marginTop:8, padding:"10px 20px", background:"linear-gradient(135deg,#003f87,#0058be)", color:"#fff", borderRadius:8, fontSize:13, fontWeight:600, textDecoration:"none", fontFamily:"'Plus Jakarta Sans',sans-serif" }}>
                     Post a Mobile Repair Job Now
                   </a>

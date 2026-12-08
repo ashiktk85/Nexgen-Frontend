@@ -242,6 +242,7 @@ const EmployerLogin = () => {
             </motion.button>
           </form>
 
+
           {/* Create Account */}
           <motion.p
             className="text-center text-sm text-gray-600 mt-4"

@@ -18,6 +18,7 @@ import { formatJobLocation } from '@/utils/formatLocation';
 import JobShareButton from '@/components/common/JobShareButton';
 import { Helmet } from 'react-helmet-async';
 import { buildTechPathShareText } from '@/utils/techpathMessaging';
+import VerifiedJobBadge, { isJobVerified } from "@/components/common/VerifiedJobBadge";
 
 if (!document.getElementById('jd-li-styles')) {
   const s = document.createElement('style');
@@ -676,6 +677,7 @@ const JobDetails = () => {
                 <h1 className="jd-li-hero-title">{job.name}</h1>
                 <p className="jd-li-hero-sub">{heroSubtitle}</p>
                 <div className="jd-li-hero-actions">
+                  {isJobVerified(job) && <VerifiedJobBadge variant="dark" size="md" />}
                   <JobShareButton
                     job={{ ...job, jobTitle: job.name, companyName: displayCompany }}
                     jobId={id}
@@ -772,6 +774,7 @@ const JobDetails = () => {
                   <Bookmark size={16} fill={saved ? 'currentColor' : 'none'} />
                   {savingJob ? 'Saving…' : saved ? 'Saved' : 'Save'}
                 </button>
+                {isJobVerified(job) && <VerifiedJobBadge size="md" style={{ alignSelf: "center" }} />}
                 <JobShareButton
                   job={{ ...job, jobTitle: job.name, companyName: displayCompany }}
                   jobId={id}

@@ -9,6 +9,7 @@ import { formatExperience, isFresherJob } from "@/utils/formatExperience";
 import JobShareButton from "@/components/common/JobShareButton";
 import { buildWhatsAppHref } from "@/utils/phone";
 import { buildTechPathEnquiryMessage } from "@/utils/techpathMessaging";
+import VerifiedJobBadge, { isJobVerified } from "@/components/common/VerifiedJobBadge";
 
 const injectStyles = () => {
   const css = `
@@ -39,6 +40,9 @@ const injectStyles = () => {
       top: 12px;
       right: 12px;
       z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .ujc-body {
@@ -258,6 +262,10 @@ const injectStyles = () => {
       .ujc-id-pill-value { max-width: 110px; }
       .ujc-body { padding-right: 44px; }
     }
+
+    /* Room for the Verified badge beside the share icon */
+    .ujc-body--verified .ujc-title,
+    .ujc-body--verified .ujc-shop { padding-right: 80px; }
   `;
 
   let tag = document.getElementById("ujc-styles");
@@ -347,11 +355,14 @@ const JobCard = ({ job }) => {
         }
       }}
     >
-      <div className="ujc-share" onClick={stop} onKeyDown={stop}>
-        <JobShareButton job={job} compact iconOnly />
+      <div className="ujc-share">
+        {isJobVerified(job) ? <VerifiedJobBadge /> : null}
+        <span onClick={stop} onKeyDown={stop}>
+          <JobShareButton job={job} compact iconOnly />
+        </span>
       </div>
 
-      <div className={`ujc-body${waHref ? " ujc-body--wa" : ""}`}>
+      <div className={`ujc-body${waHref ? " ujc-body--wa" : ""}${isJobVerified(job) ? " ujc-body--verified" : ""}`}>
         <div className="ujc-header-block">
           <h2 className="ujc-title">{job.jobTitle}</h2>
           {job.companyName ? <p className="ujc-shop">{job.companyName}</p> : null}

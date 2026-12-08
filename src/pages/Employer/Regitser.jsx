@@ -258,6 +258,7 @@ const Register = () => {
             Join Us Today! Create Your Account to Get Started:
           </motion.p>
 
+
           <form onSubmit={formik.handleSubmit}>
             <motion.div className="md:flex gap-5" variants={itemVariants}>
               <div className="mb-3 md:w-full">

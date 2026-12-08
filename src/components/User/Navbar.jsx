@@ -1,8 +1,10 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { useSelector } from "react-redux";
+import { useSelector, useDispatch } from "react-redux";
+import employerAxiosInstance from "@/config/axiosConfig/employerAxiosInstance";
+import { logout as employerLogout } from "@/redux/slices/employer";
 import { useAuth } from "@/hooks/useAuth";
-import { Menu, X, Bell, Trash2, Briefcase, Home, BookOpen, User, LogOut } from "lucide-react";
+import { Menu, X, Bell, Trash2, Briefcase, Home, BookOpen, User, LogOut, PlusSquare } from "lucide-react";
 import userAxiosInstance from "@/config/axiosConfig/userAxiosInstance";
 import { toast } from "sonner";
 import { getSocket, disconnectSocket } from "@/utils/socket";
@@ -142,6 +144,9 @@ const Navbar = () => {
   const location = useLocation();
   const isHomePage = location.pathname === "/";
   const isLoggedIn = user && Object.keys(user).length > 0;
+  const employerSession = useSelector((state) => state.employer?.employer);
+  const hasHiringProfile = Boolean(employerSession?.employerId);
+  const dispatch = useDispatch();
 
   /* ── Scroll shadow — rAF-throttled, no backdrop-blur (avoids scroll jank) ── */
   useEffect(() => {
@@ -209,10 +214,13 @@ const Navbar = () => {
     if (!confirmed) return;
     try {
       await userAxiosInstance.post("/logout");
+      // One account: logging out also ends the hiring (employer) session
+      if (hasHiringProfile) await employerAxiosInstance.post("/logout");
     } catch {
       // Still clear local session even if the server logout fails
     } finally {
       authLogout();
+      dispatch(employerLogout());
       toast.success("Logged out successfully");
       disconnectSocket();
       setNotifications([]);
@@ -316,6 +324,7 @@ const Navbar = () => {
               { label: "Home", path: "/", icon: <Home size={14} /> },
               { label: "Browse Jobs", path: "/all-jobs", icon: <Briefcase size={14} /> },
               ...(isLoggedIn ? [{ label: "My Jobs", path: "/job-application-history", icon: <BookOpen size={14} /> }] : []),
+              { label: hasHiringProfile ? "Hiring" : "Post a Job", path: "/switch-to-hiring", icon: <PlusSquare size={14} /> },
             ].map(({ label, path, icon }) => (
               <span
                 key={path}
@@ -608,6 +617,7 @@ const Navbar = () => {
               { label: "Home", path: "/", icon: <Home size={16} /> },
               { label: "Browse Jobs", path: "/all-jobs", icon: <Briefcase size={16} /> },
               ...(isLoggedIn ? [{ label: "My Jobs", path: "/job-application-history", icon: <BookOpen size={16} /> }] : []),
+              { label: hasHiringProfile ? "Hiring Dashboard" : "Post a Job", path: "/switch-to-hiring", icon: <PlusSquare size={16} /> },
             ].map(({ label, path, icon }) => (
               <div
                 key={path}

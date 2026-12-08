@@ -16,6 +16,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import EmployerNameAvatar from "./EmployerNameAvatar";
+import { useAuth } from "@/hooks/useAuth";
 
 const NavbarEmp = ({ isCollapsed, setIsCollapsed }) => {
   const [isSidebarOpen, setSidebarOpen] = useState(false);
@@ -24,6 +25,7 @@ const NavbarEmp = ({ isCollapsed, setIsCollapsed }) => {
   const sidebarRef = useRef(null);
 
   const dispatch = useDispatch();
+  const { logout: authLogout } = useAuth();
   const employerData = useSelector((state) => state.employer.employer);
   const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false);
 
@@ -37,8 +39,9 @@ const NavbarEmp = ({ isCollapsed, setIsCollapsed }) => {
       console.log("logout response", response);
       if (response.status === 200) {
         dispatch(logout());
+        authLogout(); // one account: logging out ends both job-seeker and hiring sessions
         toast.success("Logout!!");
-        navigate("/employer/employer-login");
+        navigate("/");
       }
     } catch (err) {
       console.error("error", err);
@@ -220,6 +223,21 @@ const NavbarEmp = ({ isCollapsed, setIsCollapsed }) => {
                   </svg>
                 )
               },
+              {
+                // One account: go back to the job-seeker side without logging out
+                id: "switch_to_seeker",
+                label: "Switch to Job Seeker",
+                url: "/",
+                matchUrls: [],
+                icon: (
+                  <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+                    <path d="M17 1l4 4-4 4" />
+                    <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+                    <path d="M7 23l-4-4 4-4" />
+                    <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+                  </svg>
+                )
+              },
             ].map((item) => {
               const isActive = item.matchUrls
                 ? item.matchUrls.some((u) => location.pathname.includes(u))
@@ -329,7 +347,7 @@ const NavbarEmp = ({ isCollapsed, setIsCollapsed }) => {
           <AlertDialogHeader>
             <AlertDialogTitle>Are you sure you want to log out?</AlertDialogTitle>
             <AlertDialogDescription>
-              You will need to sign in again to access your employer dashboard.
+              You will be logged out of your TechPath account (job seeker and hiring).
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

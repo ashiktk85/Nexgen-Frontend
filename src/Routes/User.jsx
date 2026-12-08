@@ -14,6 +14,7 @@ const RegisterOtp = lazy(() => import("./../pages/RegisterOtp"));
 const Register = lazy(() => import("../pages/Register"));
 const AuthCallback = lazy(() => import("../pages/AuthCallback"));
 const CompleteProfile = lazy(() => import("../pages/CompleteProfile"));
+const SwitchToHiring = lazy(() => import("../pages/SwitchToHiring"));
 const Profile = lazy(() => import("../pages/User/Outlets/Profile"));
 const JobApplication = lazy(() => import("../pages/User/Outlets/JobApplication"));
 const ApplicationSubmitted = lazy(() => import("../pages/User/Outlets/ApplicationSubmitted"));
@@ -31,6 +32,7 @@ function User() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/auth/callback" element={<AuthCallback />} />
         <Route path="/complete-profile" element={<CompleteProfile />} />
+        <Route path="/switch-to-hiring" element={<SwitchToHiring />} />
         <Route path="/otp-verification" element={<RegisterOtp />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/forgot-password-otp" element={<ForgotPasswordOtp />} />

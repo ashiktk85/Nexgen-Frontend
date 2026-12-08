@@ -120,7 +120,7 @@ export default function VerificationForm({ embedded = false, onComplete }) {
     validationSchema,
     validateOnMount: false,
     onSubmit: async (values) => {
-      if (!Employer) { toast.error("Please login"); navigate("/employer-login"); return; }
+      if (!Employer) { toast.error("Please login"); navigate("/switch-to-hiring"); return; }
       if (Employer?.isVerified === "Verified") {
         toast.info("Your account is already verified.");
         return;

@@ -17,9 +17,11 @@ import {
 import { useState } from "react";
 import NavbarEmp from "./NavbarEmp";
 import EmployerNameAvatar from "./EmployerNameAvatar";
+import { useAuth } from "@/hooks/useAuth";
 
 const Header = () => {
   const dispatch = useDispatch();
+  const { logout: authLogout } = useAuth();
   const navigate = useNavigate();
   const employerData = useSelector((state) => state.employer.employer);
   const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false);
@@ -33,8 +35,9 @@ const Header = () => {
       console.log("logout response", response);
       if (response.status === 200) {
         dispatch(logout());
+        authLogout(); // one account: logging out ends both job-seeker and hiring sessions
         toast.success("Logout!!");
-        navigate("/employer/employer-login");
+        navigate("/");
       }
     } catch (err) {
       console.error("error", err);

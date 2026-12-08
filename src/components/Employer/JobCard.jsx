@@ -6,6 +6,7 @@ import { IoBriefcase } from "react-icons/io5";
 import { useNavigate } from "react-router-dom";
 import { EditOutlined, EyeInvisibleOutlined, DeleteOutlined, EyeOutlined, TeamOutlined } from "@ant-design/icons";
 import moment from "moment";
+import VerifiedJobBadge, { isJobVerified } from "@/components/common/VerifiedJobBadge";
 
 /* ─── Inject styles once ─── */
 if (!document.getElementById("ejc-styles")) {
@@ -170,6 +171,19 @@ const JobCard = ({ job, handleEdit, handleDelete, handleStatus, handleView }) =>
               ) : null}
               Posted {moment(job?.createdAt).format("MMM D, YYYY")}
             </p>
+            {/* Admin verification status — verified jobs show a badge to job seekers */}
+            <div style={{ marginTop: 6 }}>
+              {isJobVerified(job) ? (
+                <VerifiedJobBadge />
+              ) : (
+                <span
+                  title="Your job is live. The TechPath team will review it and add a Verified badge."
+                  style={{ display:"inline-flex", alignItems:"center", gap:4, padding:"2px 8px", borderRadius:999, fontSize:11, fontWeight:700, background:"#fffbeb", color:"#b45309", border:"1px solid #fde68a", whiteSpace:"nowrap" }}
+                >
+                  Pending verification
+                </span>
+              )}
+            </div>
           </div>
         </div>
 

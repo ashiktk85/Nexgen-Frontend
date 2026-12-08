@@ -17,6 +17,7 @@ import { AUTH_PANEL_JOB_SEEKER } from "@/constants/authPanelCopy";
 import { Country, State, City } from "country-state-city";
 import { getCountryName, getStateName } from "@/utils/formatLocation";
 import SearchablePlaceSelect from "@/components/common/SearchablePlaceSelect";
+import { getAfterLoginPath } from "@/utils/afterLogin";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -49,7 +50,7 @@ const Register = () => {
   const countries = useMemo(() => Country.getAllCountries(), []);
 
   useEffect(() => {
-    if (user) navigate("/");
+    if (user) navigate(getAfterLoginPath());
   }, [navigate, user]);
 
   const showPasswordFunction = () => {

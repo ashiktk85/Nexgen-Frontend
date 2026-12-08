@@ -8,6 +8,7 @@ import TechpathBrand, { BRAND_SIZES } from "@/components/TechpathBrand";
 import { AUTH_PANEL_OTP_JOB_SEEKER } from "@/constants/authPanelCopy";
 import NextUiShell from "@/components/NextUiShell";
 import { useAuth } from "@/hooks/useAuth";
+import { getAfterLoginPath } from "@/utils/afterLogin";
 
 const RegisterOtp = () => {
   const OTP_LENGTH = 4;
@@ -73,7 +74,7 @@ const RegisterOtp = () => {
           });
         }
         toast.success("Registration successful");
-        navigate("/", { replace: true });
+        navigate(getAfterLoginPath(), { replace: true });
       }
     } catch (err) {
       toast.error(getApiErrorMessage(err, "OTP verification failed"));

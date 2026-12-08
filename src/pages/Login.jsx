@@ -11,6 +11,7 @@ import { GoogleButton } from "@/components/GoogleButton";
 import { useAuth } from "@/hooks/useAuth";
 import TechpathBrand, { BRAND_SIZES } from "@/components/TechpathBrand";
 import { AUTH_PANEL_JOB_SEEKER } from "@/constants/authPanelCopy";
+import { getAfterLoginPath } from "@/utils/afterLogin";
 
 // Animation variants for staggered children
 const containerVariants = {
@@ -36,7 +37,7 @@ const LoginPage = () => {
   const { login, loginWithGoogle, user } = useAuth();
 
   useEffect(() => {
-    if (user) navigate("/");
+    if (user) navigate(getAfterLoginPath());
   }, [navigate, user]);
 
   const showPasswordFunction = () => {
@@ -70,7 +71,7 @@ const LoginPage = () => {
         await login(values.email, values.password);
         localStorage.setItem(LAST_EMAIL_KEY, values.email.trim());
         toast.success("Login successful!");
-        navigate("/");
+        navigate(getAfterLoginPath());
       } catch (err) {
         toast.error(getApiErrorMessage(err, "Login failed"));
       }
@@ -245,21 +246,11 @@ const LoginPage = () => {
 
           <motion.p
             variants={itemVariants}
-            className="text-center text-sm text-gray-600 mt-4"
+            className="text-center text-xs text-gray-500 mt-4"
           >
-            OR
-          </motion.p>
-          <motion.p
-            variants={itemVariants}
-            className="text-center text-sm text-gray-600 mt-4"
-          >
-            Are you a Recruiter?{" "}
-            <a
-              onClick={() => navigate("/employer/employer-login")}
-              className="text-blue-600 hover:underline cursor-pointer"
-            >
-              Login to hire candidates
-            </a>
+            Hiring? Use this same account — log in, then click{" "}
+            <span className="font-medium text-gray-700">Post a Job</span>. Employers who signed up
+            earlier can log in here with their employer email and password.
           </motion.p>
         </div>
       </motion.div>

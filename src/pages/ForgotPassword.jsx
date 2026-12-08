@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import GrapeAnimation from "../components/GrapeAnimation";
 import { Link, useNavigate } from "react-router-dom";
 import { useFormik } from "formik";
@@ -6,13 +6,11 @@ import * as Yup from "yup";
 import { toast } from "sonner";
 import { getApiErrorMessage } from "@/utils/apiError";
 import userAxiosInstance from "@/config/axiosConfig/userAxiosInstance";
-import employerAxiosInstance from "@/config/axiosConfig/employerAxiosInstance";
 import TechpathBrand, { BRAND_SIZES } from "@/components/TechpathBrand";
 import { AUTH_PANEL_FORGOT_PASSWORD } from "@/constants/authPanelCopy";
 
 const ForgotPassword = () => {
   const navigate = useNavigate();
-  const [userType, setUserType] = useState("user");
 
   const formik = useFormik({
     initialValues: {
@@ -26,15 +24,14 @@ const ForgotPassword = () => {
     }),
     onSubmit: async (values) => {
       try {
-        const client = userType === "user" ? userAxiosInstance : employerAxiosInstance;
-        const path = userType === "user" ? "/forgot-password" : "/forgot-password";
-        const response = await client.post(path, { email: values.email });
+        // One account for job seekers and employers — a single reset flow
+        const response = await userAxiosInstance.post("/forgot-password", { email: values.email });
         const data = response.data;
 
         if (data.status && data.token) {
            toast.success("OTP sent to your email");
            navigate("/forgot-password-otp", {
-             state: { email: values.email, userType, token: data.token },
+             state: { email: values.email, token: data.token },
            });
         } else {
            toast.error(data.message || "Failed to send OTP");
@@ -74,39 +71,11 @@ const ForgotPassword = () => {
             Verify Your Email
           </h2>
           <p className="text-gray-500 mb-6 text-center lg:text-left">
-            Enter your registered email
+            Enter the email you use to log in — for job seeking or hiring.
           </p>
 
           {/* Email and Password Form */}
           <form onSubmit={formik.handleSubmit}>
-            <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Account Type
-              </label>
-              <div className="flex gap-4">
-                <label className="flex items-center">
-                  <input
-                    type="radio"
-                    value="user"
-                    checked={userType === "user"}
-                    onChange={(e) => setUserType(e.target.value)}
-                    className="mr-2"
-                  />
-                  Candidate
-                </label>
-                <label className="flex items-center">
-                  <input
-                    type="radio"
-                    value="employer"
-                    checked={userType === "employer"}
-                    onChange={(e) => setUserType(e.target.value)}
-                    className="mr-2"
-                  />
-                  Employer
-                </label>
-              </div>
-            </div>
-
             <div className="mb-4">
               <label
                 htmlFor="email"

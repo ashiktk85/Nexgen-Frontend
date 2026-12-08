@@ -425,6 +425,7 @@ export const getAllJobs = async (page, limit, filters = {}) => {
     if (filters.listing && filters.listing !== "all") params.append("listing", filters.listing);
     if (filters.status && filters.status !== "all") params.append("status", filters.status);
     if (filters.jobType && filters.jobType !== "all") params.append("jobType", filters.jobType);
+    if (filters.verification && filters.verification !== "all") params.append("verification", filters.verification);
     if (filters.sortBy) params.append("sortBy", filters.sortBy);
     if (filters.sortOrder) params.append("sortOrder", filters.sortOrder);
     if (filters.from) params.append("from", filters.from);
@@ -503,6 +504,17 @@ export const updateJobExpiry = async (jobId, expiresAt) => {
   } catch (error) {
     console.error("Error updating job expiry:", error);
     toast.error(error.response?.data?.message || "Failed to update job expiry");
+    throw error;
+  }
+};
+
+/** Admin job verification — mark a job verified (badge shown) or not verified */
+export const setJobVerification = async (jobId, isVerified) => {
+  try {
+    return await adminAxiosInstance.patch(`/jobs/${jobId}/verification`, { isVerified });
+  } catch (error) {
+    console.error("Error updating job verification:", error);
+    toast.error(error.response?.data?.message || "Failed to update verification");
     throw error;
   }
 };

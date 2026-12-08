@@ -10,14 +10,13 @@ import NextUiShell from "@/components/NextUiShell";
 import { getApiErrorMessage } from "@/utils/apiError";
 import { AUTH_PANEL_RESET_PASSWORD } from "@/constants/authPanelCopy";
 import userAxiosInstance from "@/config/axiosConfig/userAxiosInstance";
-import employerAxiosInstance from "@/config/axiosConfig/employerAxiosInstance";
 
 const OTP_LENGTH = 4;
 
 const ForgotPasswordOtp = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { email, userType = "user", token } = location.state || {};
+  const { email, token } = location.state || {};
 
   const [otp, setOtp] = useState(new Array(OTP_LENGTH).fill(""));
   const [otpVerified, setOtpVerified] = useState(false);
@@ -26,8 +25,8 @@ const ForgotPasswordOtp = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const inputRefs = useRef([]);
 
-  const client = userType === "employer" ? employerAxiosInstance : userAxiosInstance;
-  const loginPath = userType === "employer" ? "/employer/employer-login" : "/login";
+  const client = userAxiosInstance; // one account for everyone
+  const loginPath = "/login"; // one sign-in for everyone
 
   useEffect(() => {
     if (!email || !token) {

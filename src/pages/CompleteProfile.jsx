@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { authService } from "@/services/authService";
 import TechpathBrand, { BRAND_SIZES } from "@/components/TechpathBrand";
+import { getAfterLoginPath } from "@/utils/afterLogin";
 
 const CompleteProfile = () => {
   const navigate = useNavigate();
@@ -33,7 +34,7 @@ const CompleteProfile = () => {
           applyAuth(token, data.user);
         }
         toast.success("Profile completed!");
-        navigate("/", { replace: true });
+        navigate(getAfterLoginPath(), { replace: true });
       } catch (err) {
         toast.error(err?.response?.data?.message || "Could not save profile");
       } finally {

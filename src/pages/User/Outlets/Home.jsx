@@ -22,6 +22,7 @@ import userAxiosInstance from "@/config/axiosConfig/userAxiosInstance";
 import { motion, useReducedMotion } from "framer-motion";
 import { useSelector } from "react-redux";
 import adminAxiosInstance from "@/config/axiosConfig/adminAxiosInstance";
+import { optimizedImage, imageSrcSet } from "@/utils/cloudinaryImage";
 import { Helmet } from "react-helmet-async";
 import TechpathBrand, { BRAND_SIZES } from "@/components/TechpathBrand";
 import { TECHPATH_CONTACT_PHONE_DISPLAY, TECHPATH_WHATSAPP_URL } from "@/constants/contact";
@@ -29,14 +30,32 @@ import { TECHPATH_CONTACT_PHONE_DISPLAY, TECHPATH_WHATSAPP_URL } from "@/constan
 const HERO_BANNER_SRC = "/Images/bannerImg.jpg";
 const HERO_ROTATE_MS = 6500;
 const HERO_FADE_MS = 1.25;
+// Phones crop the wide banner to a tall screen, so they need a larger file than their width suggests
+const HERO_SIZES = "(max-width: 768px) 200vw, 100vw";
+const HERO_CACHE_KEY = "techpath-hero-banners";
+
+// Last seen banners, so returning visitors get the right image without waiting for the API
+const readCachedHero = () => {
+  try {
+    const list = JSON.parse(localStorage.getItem(HERO_CACHE_KEY));
+    return Array.isArray(list) && list.length ? list : null;
+  } catch {
+    return null;
+  }
+};
+const writeCachedHero = (list) => {
+  try {
+    localStorage.setItem(HERO_CACHE_KEY, JSON.stringify(list));
+  } catch {
+    /* storage unavailable */
+  }
+};
 
 function HeroBackgroundCarousel({ slides, reduceMotion }) {
   const [index, setIndex] = useState(0);
   const videoRefs = useRef({});
-  const items =
-    slides?.length > 0
-      ? slides
-      : [{ id: "fallback", url: HERO_BANNER_SRC, mediaType: "image" }];
+  // Empty while banners load: showing the fallback here made visitors download an extra image
+  const items = slides || [];
 
   // Keep index in range when banner list changes after fetch
   useEffect(() => {
@@ -49,7 +68,12 @@ function HeroBackgroundCarousel({ slides, reduceMotion }) {
     const next = items[(index + 1) % items.length];
     if (next?.mediaType !== "video" && next?.url) {
       const img = new Image();
-      img.src = next.url;
+      const srcSet = imageSrcSet(next.url);
+      if (srcSet) {
+        img.sizes = HERO_SIZES;
+        img.srcset = srcSet;
+      }
+      img.src = optimizedImage(next.url);
     }
   }, [items, index]);
 
@@ -124,7 +148,9 @@ function HeroBackgroundCarousel({ slides, reduceMotion }) {
               />
             ) : (
               <img
-                src={item.url}
+                sizes={HERO_SIZES}
+                srcSet={imageSrcSet(item.url)}
+                src={optimizedImage(item.url)}
                 alt={item.altText || "TechPath hero background"}
                 className="w-full h-full object-cover"
                 fetchPriority={i === 0 ? "high" : "low"}
@@ -251,7 +277,9 @@ function AdBackgroundCarousel({ slides, reduceMotion }) {
               />
             ) : (
               <img
-                src={slide.url}
+                sizes="100vw"
+                srcSet={imageSrcSet(slide.url)}
+                src={optimizedImage(slide.url)}
                 alt={slide.altText}
                 className="w-full h-full object-cover"
                 loading="lazy"
@@ -290,7 +318,9 @@ export default function Home() {
   const [jobs, setJobs] = useState([]);
   const [initialLoading, setInitialLoading] = useState(true);
   const user = useSelector((state) => state.user.seekerInfo);
-  const [heroBanners, setHeroBanners] = useState([]);
+  // One account: logged-in users switch to hiring; logged-out users log in first, then come back
+  const postJobHref = "/switch-to-hiring";
+  const [heroBanners, setHeroBanners] = useState(readCachedHero);
   const [adBanners, setAdBanners] = useState([]);
   const reduceMotion = useReducedMotion();
   const fadeUp = reduceMotion ? reducedMotionFadeVariants : scrollFadeUpVariants;
@@ -325,6 +355,7 @@ export default function Home() {
           }));
 
         setHeroBanners(hero.length > 0 ? hero : [{ id: "fallback", url: HERO_BANNER_SRC, mediaType: "image" }]);
+        writeCachedHero(hero);
         setAdBanners(ads);
       } else {
         setHeroBanners([{ id: "fallback", url: HERO_BANNER_SRC, mediaType: "image" }]);
@@ -332,7 +363,7 @@ export default function Home() {
       }
     } catch (error) {
       console.error("Error fetching banners:", error);
-      setHeroBanners([{ id: "fallback", url: HERO_BANNER_SRC, mediaType: "image" }]);
+      setHeroBanners((prev) => prev || [{ id: "fallback", url: HERO_BANNER_SRC, mediaType: "image" }]);
       setAdBanners([]);
     }
   };
@@ -474,7 +505,7 @@ export default function Home() {
                       </ul>
                     </div>
                   </Link>
-                  <Link to="/employer/register" className="group flex-1 min-w-0">
+                  <Link to={postJobHref} className="group flex-1 min-w-0">
                     <div className="bg-[#2170e4]/35 border border-white/25 hover:bg-[#2170e4]/45 text-white flex flex-col gap-3 px-4 py-5 sm:py-6 rounded-xl transition-colors h-full sm:min-h-[148px] cursor-pointer">
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -686,7 +717,7 @@ export default function Home() {
                   </li>
                 ))}
               </ul>
-              <Link to="/employer/register">
+              <Link to={postJobHref}>
                 <button className="bg-[#0058be] text-white px-10 py-4 rounded-lg font-semibold hover:shadow-xl transition-all active:scale-[0.98] inline-flex items-center gap-2 group">
                   Post a Job
                   <ArrowForward fontSize="small" className="group-hover:translate-x-1 transition-transform" />
@@ -854,8 +885,7 @@ export default function Home() {
             <div>
               <h4 className="font-semibold text-[#141b2b] mb-6">For Employers</h4>
               <ul className="space-y-4">
-                <li><Link to="/employer/register" className="text-sm text-[#424752] hover:text-[#0058be] transition-colors">Post a Job</Link></li>
-                <li><Link to="/employer/employer-login" className="text-sm text-[#424752] hover:text-[#0058be] transition-colors">Employer Sign In</Link></li>
+                <li><Link to={postJobHref} className="text-sm text-[#424752] hover:text-[#0058be] transition-colors">Post a Job</Link></li>
                 <li><Link to="/all-jobs" className="text-sm text-[#424752] hover:text-[#0058be] transition-colors">Browse Job Listings</Link></li>
               </ul>
             </div>
