@@ -2,11 +2,12 @@ import { useEffect, useState, useRef } from "react";
 import { DataTable } from "@/components/ui/DataTable";
 import StatCard from "@/components/ui/StatCard";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Store, Building2, MapPin, Globe, Image as ImageIcon, Share2, ListChecks, XCircle, Download } from "lucide-react";
+import { Store, Building2, MapPin, Globe, Image as ImageIcon, Share2, ListChecks, XCircle, Download, Plus, BadgeCheck, ShieldAlert, Pencil } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { FaTrash } from "react-icons/fa";
 import ConfirmModal from "@/components/Admin/ConfirmModal";
 import { AdminFilterBar, AdminFilterSelect } from "@/components/Admin/AdminListFilters";
-import { getAllShops, shopListUnList, trashShopAdmin, restoreShopAdmin, deleteShopAdmin, exportAllShopsXlsx } from "@/apiServices/adminApi";
+import { getAllShops, shopListUnList, trashShopAdmin, restoreShopAdmin, deleteShopAdmin, exportAllShopsXlsx, setShopVerification } from "@/apiServices/adminApi";
 import { toast } from "sonner";
 import {
   ADMIN_PAGE,
@@ -34,6 +35,8 @@ try {
 }
 
 const Shops = () => {
+  const navigate = useNavigate();
+  const [verifyLoading, setVerifyLoading] = useState(false);
   const [shops, setShops] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -54,6 +57,7 @@ const Shops = () => {
   const [shopStats, setShopStats] = useState({ total: 0, listed: 0, unlisted: 0, trashed: 0 });
   const [filters, setFilters] = useState({
     listing: "all",
+    verification: "all",
     sortBy: "createdAt",
     sortOrder: "desc",
     from: "",
@@ -209,6 +213,28 @@ const Shops = () => {
   const pendingDeleteShop = shops.find((shop) => shop._id === pendingDeleteId);
   const pendingRestoreShop = shops.find((shop) => shop._id === pendingRestoreId);
 
+  // Admin-created shops are always verified
+  const isShopVerified = (shop) => Boolean(shop?.isAdminShop || shop?.isVerified);
+
+  /** Admin shop verification — view the shop, then mark it verified / not verified */
+  const handleSetVerification = async (shopId, isVerified) => {
+    setVerifyLoading(true);
+    try {
+      const result = await setShopVerification(shopId, isVerified);
+      const updated = result?.data?.response;
+      if (updated) {
+        const patch = { isVerified: updated.isVerified, verifiedAt: updated.verifiedAt };
+        setShops((prev) => prev.map((item) => (item._id === shopId ? { ...item, ...patch } : item)));
+        setSelectedShop((prev) => (prev?._id === shopId ? { ...prev, ...patch } : prev));
+        toast.success(isVerified ? "Shop verified — badge is now shown" : "Shop marked as not verified");
+      }
+    } catch {
+      /* error toasted inside API */
+    } finally {
+      setVerifyLoading(false);
+    }
+  };
+
   const columns = [
     { id: "companyName", header: "Shop Name", accessor: "companyName" },
     {
@@ -225,6 +251,22 @@ const Shops = () => {
     { id: "email", header: "Email", accessor: "email" },
     { id: "phone", header: "Phone", accessor: "phone" },
     { id: "address", header: "Address", accessor: "address" },
+    {
+      id: "verification",
+      header: "Verified",
+      cell: (row) =>
+        isShopVerified(row) ? (
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700 border border-blue-200">
+            <BadgeCheck className="w-3 h-3" />
+            {row.isAdminShop ? "Admin" : "Verified"}
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+            <ShieldAlert className="w-3 h-3" />
+            Pending
+          </span>
+        ),
+    },
     {
       id: "listing",
       header: "Status",
@@ -296,6 +338,14 @@ const Shops = () => {
         <div className="flex items-center gap-2 flex-wrap">
           <button
             type="button"
+            onClick={() => navigate("/admin/shops/create")}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Add shop
+          </button>
+          <button
+            type="button"
             disabled={exporting}
             onClick={handleExport}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-60"
@@ -357,6 +407,16 @@ const Shops = () => {
         >
           Reset
         </button>
+        <AdminFilterSelect
+          label="Verification"
+          value={filters.verification}
+          onChange={(e) => updateFilter("verification", e.target.value)}
+          options={[
+            { value: "all", label: "All" },
+            { value: "pending", label: "Pending review" },
+            { value: "verified", label: "Verified" },
+          ]}
+        />
         <AdminFilterSelect
           label="Sort by"
           value={filters.sortBy}
@@ -547,6 +607,65 @@ const Shops = () => {
                       <p className="text-[11px] text-slate-500">Shop owner</p>
                     </div>
                   </div>
+                </div>
+              </div>
+
+              {/* Admin shop verification */}
+              <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+                <div className="px-3 py-2 border-b border-slate-100 bg-slate-50/60">
+                  <h3 className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+                    Verification
+                  </h3>
+                </div>
+                <div className="px-3 py-3">
+                  {selectedShop.isAdminShop ? (
+                    <>
+                      <p className="flex items-center gap-1.5 text-xs font-semibold text-blue-700 mb-3">
+                        <BadgeCheck className="w-4 h-4" />
+                        Admin shop — always shown as verified
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => navigate("/admin/shops/edit", { state: { shop: selectedShop } })}
+                        className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors border border-slate-200"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        Edit shop
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <p className={`flex items-center gap-1.5 text-xs font-semibold mb-1 ${isShopVerified(selectedShop) ? "text-blue-700" : "text-amber-700"}`}>
+                        {isShopVerified(selectedShop) ? <BadgeCheck className="w-4 h-4" /> : <ShieldAlert className="w-4 h-4" />}
+                        {isShopVerified(selectedShop) ? "Verified" : "Pending review"}
+                      </p>
+                      <p className="text-[11px] text-slate-500 mb-3">
+                        {isShopVerified(selectedShop)
+                          ? `Verified badge is shown to job seekers${selectedShop.verifiedAt ? ` · since ${new Date(selectedShop.verifiedAt).toLocaleDateString()}` : ""}.`
+                          : "Listed without a badge. Check the details below, then verify."}
+                      </p>
+                      {isShopVerified(selectedShop) ? (
+                        <button
+                          type="button"
+                          disabled={verifyLoading}
+                          onClick={() => handleSetVerification(selectedShop._id, false)}
+                          className="w-full px-3 py-1.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-50 transition-colors border border-slate-200"
+                        >
+                          {verifyLoading ? "Saving…" : "Remove verification"}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={verifyLoading}
+                          onClick={() => handleSetVerification(selectedShop._id, true)}
+                          className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                        >
+                          <BadgeCheck className="w-3.5 h-3.5" />
+                          {verifyLoading ? "Saving…" : "Mark as verified"}
+                        </button>
+                      )}
+                    </>
+                  )}
                 </div>
               </div>
 

@@ -7,6 +7,7 @@ import {
   employerCompanyUpdate,
 } from "@/apiServices/userApi";
 import { useSelector } from "react-redux";
+import { createAdminShop, updateAdminShop } from "@/apiServices/adminApi";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Building2, Mail, Phone, MapPin, Globe,
@@ -120,7 +121,8 @@ const SH = ({ icon, title, iconBg }) => (
 const itemVariants = { hidden: { opacity: 0, y: 14 }, visible: { opacity: 1, y: 0, transition: { duration: .38, ease: "easeOut" } } };
 
 /* ══════════════════════════════════════════════ */
-const CompanyForm = ({ company = null }) => {
+const CompanyForm = ({ company = null, mode = "employer" }) => {
+  const isAdminMode = mode === "admin";
   const [selectedSocials, setSelectedSocials] = useState([]);
   const Employer = useSelector((state) => state.employer.employer);
   const navigate = useNavigate();
@@ -228,14 +230,18 @@ const CompanyForm = ({ company = null }) => {
       try {
         let response;
         if (isEditMode && company?._id) {
-          response = await employerCompanyUpdate(company._id, formData);
+          response = isAdminMode
+            ? await updateAdminShop(company._id, formData)
+            : await employerCompanyUpdate(company._id, formData);
         } else {
-          response = await employerCompanyCreation(formData, Employer?.employerId);
+          response = isAdminMode
+            ? await createAdminShop(formData)
+            : await employerCompanyCreation(formData, Employer?.employerId);
         }
 
         if (response) {
           toast.success(isEditMode ? "Shop updated!" : "Shop created!");
-          navigate("/employer/company_details");
+          navigate(isAdminMode ? "/admin/shops" : "/employer/company_details");
         } else {
           toast.error("An unexpected error occurred");
         }

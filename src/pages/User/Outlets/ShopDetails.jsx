@@ -13,6 +13,7 @@ import {
     ArrowLeft, Building2, ShieldCheck, Linkedin,
     Twitter, Facebook, ExternalLink, Briefcase, Images
 } from 'lucide-react';
+import VerifiedJobBadge from '@/components/common/VerifiedJobBadge';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
@@ -245,9 +246,11 @@ const ShopDetails = () => {
                             <div className="w-24 h-24 rounded-2xl border-[3px] border-white shadow-xl overflow-hidden flex items-center justify-center bg-gradient-to-br from-violet-600 to-purple-400 text-white text-3xl font-extrabold">
                                 {(shop.companyName || 'S').charAt(0).toUpperCase()}
                             </div>
-                            <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-lg bg-emerald-500 border-2 border-white flex items-center justify-center">
-                                <ShieldCheck size={12} className="text-white" />
-                            </div>
+                            {(shop.isVerified || shop.isAdminShop) && (
+                                <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-lg bg-emerald-500 border-2 border-white flex items-center justify-center">
+                                    <ShieldCheck size={12} className="text-white" />
+                                </div>
+                            )}
                         </div>
 
                         {/* Name & Meta */}
@@ -256,9 +259,7 @@ const ShopDetails = () => {
                                 <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
                                     {shop.companyName}
                                 </h1>
-                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold uppercase tracking-wide">
-                                    <ShieldCheck size={11} /> Verified
-                                </span>
+                                {(shop.isVerified || shop.isAdminShop) && <VerifiedJobBadge size="md" />}
                             </div>
                             <p className="text-sm text-slate-500 leading-relaxed mb-3 max-w-lg">
                                 {shop.about}
@@ -366,7 +367,7 @@ const ShopDetails = () => {
                                             {employer?.name || 'Authorized Employer'}
                                         </p>
                                         <p className="text-xs text-slate-400">
-                                            Verified since {new Date(employer?.createdAt || shop.createdAt).getFullYear()}
+                                            On TechPath since {new Date(employer?.createdAt || shop.createdAt).getFullYear()}
                                         </p>
                                     </div>
                                 </div>

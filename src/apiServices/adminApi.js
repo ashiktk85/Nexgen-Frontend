@@ -270,6 +270,7 @@ export const getAllShops = async (page, limit, filters = {}) => {
     });
     if (filters.search) params.append("search", filters.search);
     if (filters.listing && filters.listing !== "all") params.append("listing", filters.listing);
+    if (filters.verification && filters.verification !== "all") params.append("verification", filters.verification);
     if (filters.sortBy) params.append("sortBy", filters.sortBy);
     if (filters.sortOrder) params.append("sortOrder", filters.sortOrder);
     if (filters.from) params.append("from", filters.from);
@@ -283,6 +284,37 @@ export const getAllShops = async (page, limit, filters = {}) => {
     let errorMessage =
       error.response?.data?.message || "An unexpected error occurred";
     toast.error(errorMessage);
+  }
+};
+
+/** Admin creates a shop (always verified). Same multipart form as the employer shop form. */
+export const createAdminShop = async (formData) => {
+  try {
+    const response = await adminAxiosInstance.post("/shops", formData);
+    return response.data;
+  } catch (error) {
+    throw new Error(error.response?.data?.message || error.message || "Something went wrong");
+  }
+};
+
+/** Admin edits an admin-created shop */
+export const updateAdminShop = async (shopId, formData) => {
+  try {
+    const response = await adminAxiosInstance.put(`/shops/${shopId}`, formData);
+    return response.data;
+  } catch (error) {
+    throw new Error(error.response?.data?.message || error.message || "Something went wrong");
+  }
+};
+
+/** Admin shop verification — mark an employer's shop verified (badge shown) or not verified */
+export const setShopVerification = async (shopId, isVerified) => {
+  try {
+    return await adminAxiosInstance.patch(`/shops/${shopId}/verification`, { isVerified });
+  } catch (error) {
+    console.error("Error updating shop verification:", error);
+    toast.error(error.response?.data?.message || "Failed to update verification");
+    throw error;
   }
 };
 

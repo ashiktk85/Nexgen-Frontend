@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
+import VerifiedJobBadge from "@/components/common/VerifiedJobBadge";
 import {
   Globe, Mail, Phone, Info, MapPin,
   Linkedin, Twitter, Facebook, Pencil, ExternalLink, Building2
@@ -184,6 +185,15 @@ const CompanyProfile = ({ companies, openModal, closeModal, modalState, selected
                         <h2 style={{ fontSize: 18, fontWeight: 800, color: "#0f172a", margin: "0 0 4px", letterSpacing: "-0.02em" }}>
                           {company.companyName}
                         </h2>
+                        <div style={{ margin: "0 0 6px" }}>
+                          {company.isVerified || company.isAdminShop ? (
+                            <VerifiedJobBadge />
+                          ) : (
+                            <span title="TechPath will review this shop; it is listed meanwhile" style={{ display: "inline-flex", alignItems: "center", padding: "2px 8px", borderRadius: 999, fontSize: 11, fontWeight: 700, background: "#fffbeb", color: "#b45309", border: "1px solid #fde68a" }}>
+                              Pending verification
+                            </span>
+                          )}
+                        </div>
                         {company.address && (
                           <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, color: "#64748b", fontWeight: 500 }}>
                             <MapPin size={12} style={{ color: "#ec4899" }} />{company.address}
