@@ -161,6 +161,32 @@ const Users = () => {
       let result;
       if (row.source === "employer") {
         result = await employerListUnList(row.sourceId);
+      } else if (row.source === "user" && row.employerSourceId) {
+        // One person with both a user account and a hiring profile: block / unblock both together
+        const target = !row.isBlocked;
+        let userRes = null;
+        let employerRes = null;
+        if (Boolean(row.userIsBlocked) !== target) userRes = await userChangeStatusService(row.sourceId);
+        if (Boolean(row.employerIsBlocked) !== target) employerRes = await employerListUnList(row.employerSourceId);
+        const last = employerRes || userRes;
+        if (last?.data?.response) {
+          toast.success(target ? "Account blocked" : "Account unblocked");
+          const patch = {
+            isBlocked: target,
+            userIsBlocked: target,
+            employerIsBlocked: target,
+            status: target ? "blocked" : "active",
+          };
+          setUsers((prev) =>
+            prev.map((item) =>
+              item.sourceId === row.sourceId && item.source === "user" ? { ...item, ...patch } : item
+            )
+          );
+          if (selectedUser?.sourceId === row.sourceId) {
+            setSelectedUser((prev) => (prev ? { ...prev, ...patch } : prev));
+          }
+        }
+        return;
       } else if (row.source === "user") {
         result = await userChangeStatusService(row.sourceId);
       } else {
@@ -357,8 +383,15 @@ const Users = () => {
       id: "role",
       header: "Role",
       cell: (row) => (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200 capitalize">
-          {roleLabel(row.role)}
+        <span className="inline-flex flex-wrap items-center gap-1">
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200 capitalize">
+            {roleLabel(row.role)}
+          </span>
+          {row.secondaryRole ? (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 capitalize">
+              {roleLabel(row.secondaryRole)}
+            </span>
+          ) : null}
         </span>
       ),
     },
@@ -836,7 +869,10 @@ const Users = () => {
                     </div>
                     <div>
                       <p className="text-[11px] font-medium text-slate-500 uppercase">Role</p>
-                      <p className="text-xs text-slate-800 capitalize">{roleLabel(selectedUser.role)}</p>
+                      <p className="text-xs text-slate-800 capitalize">
+                        {roleLabel(selectedUser.role)}
+                        {selectedUser.secondaryRole ? ` + ${roleLabel(selectedUser.secondaryRole)}` : ""}
+                      </p>
                     </div>
                     <div>
                       <p className="text-[11px] font-medium text-slate-500 uppercase">Registered</p>
