@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import employerAxiosInstance from "@/config/axiosConfig/employerAxiosInstance";
 import { useSelector, useDispatch } from "react-redux";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import EditProfileModal from "@/components/Employer/EditProfileModal";
 import { updateEmployer } from "@/redux/actions/EmployerAction";
 import CompanyProfile from "@/components/Employer/CompanyProfile";
+import { setEmployerShopListing, deleteEmployerShop } from "@/apiServices/employerApi";
+import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Pencil, Plus, ShieldCheck, ShieldAlert,
@@ -171,7 +173,6 @@ export default function CompanyDetails() {
   const [jobs, setJobs] = useState([]);
   const [companies, setCompanies] = useState([]);
   const [modalState, setModalState] = useState({ editProfile: false, editCompany: false });
-  const [selectedComp, setSelectedComp] = useState(null);
   const employer = useSelector((state) => state.employer.employer);
   const dispatch = useDispatch();
 
@@ -199,6 +200,26 @@ export default function CompanyDetails() {
       const result = await dispatch(updateEmployer(updatedEmp));
       if (updateEmployer.fulfilled.match(result)) closeModal("editProfile");
     } catch (e) { console.error(e); }
+  };
+
+  const handleToggleListing = async (shopId, listed) => {
+    const result = await setEmployerShopListing(shopId, listed);
+    if (!result?.data) return;
+    toast.success(result.data.message || (listed ? "Shop listed" : "Shop unlisted"));
+    setCompanies((prev) =>
+      prev.map((c) =>
+        c._id === shopId
+          ? { ...c, employerUnlisted: !listed, ...(result.data.response || {}) }
+          : c
+      )
+    );
+  };
+
+  const handleDeleteShop = async (shopId) => {
+    const result = await deleteEmployerShop(shopId);
+    if (!result?.data) return;
+    toast.success(result.data.message || "Shop permanently deleted");
+    setCompanies((prev) => prev.filter((c) => c._id !== shopId));
   };
 
   const initial = employer?.name?.charAt(0) || "E";
@@ -372,11 +393,8 @@ export default function CompanyDetails() {
             {companies.length > 0 ? (
               <CompanyProfile
                 companies={companies}
-                openModal={openModal}
-                closeModal={closeModal}
-                modalState={modalState}
-                selectedComp={selectedComp}
-                setSelectedComp={setSelectedComp}
+                onToggleListing={handleToggleListing}
+                onDeleteShop={handleDeleteShop}
               />
             ) : (
               <motion.div

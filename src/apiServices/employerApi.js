@@ -1,4 +1,31 @@
 import employerAxiosInstance from "@/config/axiosConfig/employerAxiosInstance";
+import { toast } from "sonner";
+
+const toastEmployerActionError = (error, fallback) => {
+  const status = error.response?.status;
+  const message = status === 401
+    ? (error.response?.data?.message || "Your session has expired. Please log in again.")
+    : (error.response?.data?.message || fallback);
+  toast.error(message);
+};
+
+export const setEmployerShopListing = async (shopId, listed) => {
+  try {
+    return await employerAxiosInstance.patch(`/shops/${shopId}/listing`, { listed });
+  } catch (error) {
+    toastEmployerActionError(error, "Couldn't update this shop");
+    return null;
+  }
+};
+
+export const deleteEmployerShop = async (shopId) => {
+  try {
+    return await employerAxiosInstance.delete(`/shops/${shopId}`);
+  } catch (error) {
+    toastEmployerActionError(error, "Couldn't delete this shop");
+    return null;
+  }
+};
 
 export const getActiveJobTitles = async () => {
   try {

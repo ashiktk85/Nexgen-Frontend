@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import VerifiedJobBadge from "@/components/common/VerifiedJobBadge";
+import ConfirmModal from "@/components/Admin/ConfirmModal";
 import {
   Globe, Mail, Phone, Info, MapPin,
-  Linkedin, Twitter, Facebook, Pencil, ExternalLink, Building2
+  Linkedin, Twitter, Facebook, Pencil, ExternalLink, Building2, EyeOff, Eye, Trash2
 } from "lucide-react";
 
 /* ─── Inject styles once ─── */
@@ -132,11 +134,33 @@ const SocialBtn = ({ href, icon, hoverBg, hoverColor, hoverBorder, label }) => {
 };
 
 /* ════════════════════════════════════════ */
-const CompanyProfile = ({ companies, openModal, closeModal, modalState, selectedComp, setSelectedComp }) => {
+const CompanyProfile = ({ companies, onToggleListing, onDeleteShop }) => {
   const navigate = useNavigate();
+  const [pending, setPending] = useState(null);
+  const [busy, setBusy] = useState(false);
 
   const handleEditClick = (company) => {
     navigate(`/employer/addCompany/${company._id}`, { state: { company } });
+  };
+
+  const pendingCompany = companies?.find((c) => c._id === pending?.id);
+  const isListingAction = pending?.action === "listing";
+  const isDeleteAction = pending?.action === "delete";
+  const willList = Boolean(pendingCompany?.employerUnlisted);
+
+  const handleConfirm = async () => {
+    if (!pending?.id || busy) return;
+    setBusy(true);
+    try {
+      if (isListingAction) {
+        await onToggleListing?.(pending.id, willList);
+      } else if (isDeleteAction) {
+        await onDeleteShop?.(pending.id);
+      }
+      setPending(null);
+    } finally {
+      setBusy(false);
+    }
   };
 
   if (!companies || companies.length === 0) {
@@ -185,12 +209,25 @@ const CompanyProfile = ({ companies, openModal, closeModal, modalState, selected
                         <h2 style={{ fontSize: 18, fontWeight: 800, color: "#0f172a", margin: "0 0 4px", letterSpacing: "-0.02em" }}>
                           {company.companyName}
                         </h2>
-                        <div style={{ margin: "0 0 6px" }}>
+                        <div style={{ margin: "0 0 6px", display: "flex", gap: 6, flexWrap: "wrap" }}>
                           {company.isVerified || company.isAdminShop ? (
                             <VerifiedJobBadge />
                           ) : (
                             <span title="TechPath will review this shop; it is listed meanwhile" style={{ display: "inline-flex", alignItems: "center", padding: "2px 8px", borderRadius: 999, fontSize: 11, fontWeight: 700, background: "#fffbeb", color: "#b45309", border: "1px solid #fde68a" }}>
                               Pending verification
+                            </span>
+                          )}
+                          {company.isBlocked ? (
+                            <span style={{ display: "inline-flex", alignItems: "center", padding: "2px 8px", borderRadius: 999, fontSize: 11, fontWeight: 700, background: "#fef2f2", color: "#b91c1c", border: "1px solid #fecaca" }}>
+                              Unlisted by admin
+                            </span>
+                          ) : company.employerUnlisted ? (
+                            <span style={{ display: "inline-flex", alignItems: "center", padding: "2px 8px", borderRadius: 999, fontSize: 11, fontWeight: 700, background: "#fffbeb", color: "#b45309", border: "1px solid #fde68a" }}>
+                              Unlisted
+                            </span>
+                          ) : (
+                            <span style={{ display: "inline-flex", alignItems: "center", padding: "2px 8px", borderRadius: 999, fontSize: 11, fontWeight: 700, background: "#ecfdf5", color: "#047857", border: "1px solid #a7f3d0" }}>
+                              Listed
                             </span>
                           )}
                         </div>
@@ -200,13 +237,35 @@ const CompanyProfile = ({ companies, openModal, closeModal, modalState, selected
                           </span>
                         )}
                       </div>
-                      <motion.button
-                        className="cp-edit-btn"
-                        onClick={() => handleEditClick(company)}
-                        whileHover={{ scale: 1.03 }} whileTap={{ scale: .97 }}
-                      >
-                        <Pencil size={12} /> Edit
-                      </motion.button>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
+                        {!company.isBlocked && (
+                          <motion.button
+                            className="cp-edit-btn"
+                            disabled={busy}
+                            onClick={() => setPending({ id: company._id, action: "listing" })}
+                            whileHover={{ scale: 1.03 }} whileTap={{ scale: .97 }}
+                          >
+                            {company.employerUnlisted ? <Eye size={12} /> : <EyeOff size={12} />}
+                            {company.employerUnlisted ? "List" : "Unlist"}
+                          </motion.button>
+                        )}
+                        <motion.button
+                          className="cp-edit-btn"
+                          disabled={busy}
+                          onClick={() => setPending({ id: company._id, action: "delete" })}
+                          whileHover={{ scale: 1.03 }} whileTap={{ scale: .97 }}
+                          style={{ color: "#b91c1c", borderColor: "#fecaca" }}
+                        >
+                          <Trash2 size={12} /> Delete
+                        </motion.button>
+                        <motion.button
+                          className="cp-edit-btn"
+                          onClick={() => handleEditClick(company)}
+                          whileHover={{ scale: 1.03 }} whileTap={{ scale: .97 }}
+                        >
+                          <Pencil size={12} /> Edit
+                        </motion.button>
+                      </div>
                     </div>
 
                     {/* About blurb */}
@@ -283,6 +342,37 @@ const CompanyProfile = ({ companies, openModal, closeModal, modalState, selected
           );
         })}
       </AnimatePresence>
+
+      <ConfirmModal
+        open={isListingAction}
+        onOpenChange={(open) => { if (!open && !busy) setPending(null); }}
+        title={willList ? "List shop?" : "Unlist shop?"}
+        description={
+          willList
+            ? "This shop and its jobs will become visible to job seekers again."
+            : "This shop and its jobs will be hidden from job seekers. You can list it again later."
+        }
+        confirmLabel={willList ? "List" : "Unlist"}
+        cancelLabel="Cancel"
+        loading={busy}
+        onConfirm={handleConfirm}
+      />
+
+      <ConfirmModal
+        open={isDeleteAction}
+        onOpenChange={(open) => { if (!open && !busy) setPending(null); }}
+        title="Permanently delete shop?"
+        description={
+          pendingCompany
+            ? `"${pendingCompany.companyName}", its jobs, and their applications will be permanently deleted. This cannot be undone.`
+            : "This shop, its jobs, and their applications will be permanently deleted."
+        }
+        confirmLabel="Delete Permanently"
+        cancelLabel="Cancel"
+        loading={busy}
+        variant="danger"
+        onConfirm={handleConfirm}
+      />
     </div>
   );
 };

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { DataTable } from "@/components/ui/DataTable";
 import StatCard from "@/components/ui/StatCard";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Briefcase, CheckCircle2, ListChecks, XCircle, Plus, Download, Clock, CalendarX, BadgeCheck, ShieldAlert } from "lucide-react";
+import { Briefcase, CheckCircle2, ListChecks, XCircle, Plus, Download, Clock, CalendarX, BadgeCheck, ShieldAlert, Phone, Mail, MapPin, Store } from "lucide-react";
 import { FaEdit, FaTrash } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 
@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import moment from "moment";
 import { formatSalary } from "@/utils/formatSalary";
 import { formatExperience, isFresherJob } from "@/utils/formatExperience";
+import { formatJobLocation } from "@/utils/formatLocation";
 import CreateJobForm from "@/components/Employer/CreateJobForm";
 import {
   ADMIN_PAGE,
@@ -610,7 +611,7 @@ const Jobs = () => {
                     <p className="text-sm font-semibold text-slate-900">{selectedJob.jobTitle}</p>
                   </div>
                   <div>
-                    <p className="text-[11px] font-medium text-slate-500 uppercase">Employer / Shop</p>
+                    <p className="text-[11px] font-medium text-slate-500 uppercase">Employer</p>
                     <p className="text-xs text-slate-800 break-all">
                       {selectedJob.isAdminJob ? (
                         <span>{selectedJob.companyName || selectedJob.employerName} <span className="text-indigo-600 font-semibold">(Admin job)</span></span>
@@ -621,6 +622,67 @@ const Jobs = () => {
                   </div>
                 </div>
               </div>
+
+              <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+                <div className="px-3 py-2 border-b border-slate-100 bg-slate-50/60 flex items-center gap-1.5">
+                  <Store className="w-3.5 h-3.5 text-slate-400" />
+                  <h3 className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+                    Shop
+                  </h3>
+                </div>
+                <div className="px-3 py-2.5">
+                  <p className="text-sm font-semibold text-slate-900 truncate mb-2.5">
+                    {selectedJob.shopName || selectedJob.companyName || "—"}
+                  </p>
+                  <div className="space-y-2">
+                    {(() => {
+                      const shopPhone = selectedJob.shopPhone || selectedJob.phone;
+                      const shopEmail = selectedJob.shopEmail || selectedJob.email;
+                      const shopLocation =
+                        selectedJob.shopAddress
+                        || formatJobLocation(selectedJob)
+                        || "—";
+                      return (
+                        <>
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="w-6 h-6 rounded-md bg-emerald-50 flex items-center justify-center shrink-0">
+                              <Phone className="w-3 h-3 text-emerald-600" />
+                            </span>
+                            {shopPhone ? (
+                              <a href={`tel:${shopPhone}`} className="text-xs text-slate-800 hover:text-emerald-700 truncate">
+                                {shopPhone}
+                              </a>
+                            ) : (
+                              <span className="text-xs text-slate-400">No phone</span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="w-6 h-6 rounded-md bg-sky-50 flex items-center justify-center shrink-0">
+                              <Mail className="w-3 h-3 text-sky-600" />
+                            </span>
+                            {shopEmail ? (
+                              <a href={`mailto:${shopEmail}`} className="text-xs text-slate-800 hover:text-sky-700 truncate">
+                                {shopEmail}
+                              </a>
+                            ) : (
+                              <span className="text-xs text-slate-400">No email</span>
+                            )}
+                          </div>
+                          <div className="flex items-start gap-2 min-w-0">
+                            <span className="w-6 h-6 rounded-md bg-rose-50 flex items-center justify-center shrink-0 mt-0.5">
+                              <MapPin className="w-3 h-3 text-rose-500" />
+                            </span>
+                            <span className="text-xs text-slate-800 leading-snug">
+                              {shopLocation}
+                            </span>
+                          </div>
+                        </>
+                      );
+                    })()}
+                  </div>
+                </div>
+              </div>
+
               {/* ── Admin Job Verification ── */}
               <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
                 <div className="px-3 py-2 border-b border-slate-100 bg-slate-50/60">
@@ -769,23 +831,6 @@ const Jobs = () => {
                   >
                     Delete permanently
                   </button>
-                </div>
-              </div>
-
-              {/* Location */}
-              <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
-                <div className="px-3 py-2 border-b border-slate-100 bg-slate-50/60">
-                  <h3 className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
-                    Shop Location
-                  </h3>
-                </div>
-                <div className="px-3 py-3 space-y-2">
-                  <p className="text-[11px] font-medium text-slate-500 uppercase">Area</p>
-                  <p className="text-sm font-semibold text-slate-900">
-                    {[selectedJob.city, selectedJob.state].filter(Boolean).join(", ") || "—"}
-                  </p>
-                  <p className="text-[11px] font-medium text-slate-500 uppercase">Country</p>
-                  <p className="text-sm text-slate-900">{selectedJob.country || "—"}</p>
                 </div>
               </div>
 

@@ -7,7 +7,7 @@ import { useNavigate } from "react-router-dom";
 import { FaTrash } from "react-icons/fa";
 import ConfirmModal from "@/components/Admin/ConfirmModal";
 import { AdminFilterBar, AdminFilterSelect } from "@/components/Admin/AdminListFilters";
-import { getAllShops, shopListUnList, trashShopAdmin, restoreShopAdmin, deleteShopAdmin, exportAllShopsXlsx, setShopVerification } from "@/apiServices/adminApi";
+import { getAllShops, shopListUnList, restoreShopAdmin, deleteShopAdmin, exportAllShopsXlsx, setShopVerification } from "@/apiServices/adminApi";
 import { toast } from "sonner";
 import {
   ADMIN_PAGE,
@@ -48,8 +48,6 @@ const Shops = () => {
   const [confirmLoading, setConfirmLoading] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState(null);
-  const [trashConfirmOpen, setTrashConfirmOpen] = useState(false);
-  const [pendingTrashId, setPendingTrashId] = useState(null);
   const [restoreConfirmOpen, setRestoreConfirmOpen] = useState(false);
   const [pendingRestoreId, setPendingRestoreId] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -147,21 +145,6 @@ const Shops = () => {
     }
   };
 
-  const handleTrash = async (shopId) => {
-    try {
-      const result = await trashShopAdmin(shopId);
-      if (result?.data) {
-        toast.success(result.data.message || "Shop moved to trash");
-        setShops((prev) => prev.filter((item) => item._id !== shopId));
-        if (selectedShop?._id === shopId) {
-          setOpenSheet(false);
-          setSelectedShop(null);
-        }
-        fetchShops(currentPage, searchTerm, filters);
-      }
-    } catch (_) { /* toast handled in API */ }
-  };
-
   const handleRestore = async (shopId) => {
     try {
       const result = await restoreShopAdmin(shopId);
@@ -209,7 +192,6 @@ const Shops = () => {
 
   const isTrashView = filters.listing === "trash";
   const pendingShop = shops.find((shop) => shop._id === pendingId);
-  const pendingTrashShop = shops.find((shop) => shop._id === pendingTrashId);
   const pendingDeleteShop = shops.find((shop) => shop._id === pendingDeleteId);
   const pendingRestoreShop = shops.find((shop) => shop._id === pendingRestoreId);
 
@@ -276,10 +258,12 @@ const Shops = () => {
           className={`inline-flex items-center justify-center min-w-[64px] px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
             row.isBlocked
               ? "bg-red-100 text-red-700 border border-red-200"
-              : "bg-emerald-100 text-emerald-700 border border-emerald-200"
+              : row.employerUnlisted
+                ? "bg-amber-100 text-amber-700 border border-amber-200"
+                : "bg-emerald-100 text-emerald-700 border border-emerald-200"
           }`}
         >
-          {row.isBlocked ? "Unlisted" : "Listed"}
+          {row.isBlocked ? "Unlisted" : row.employerUnlisted ? "Hidden by employer" : "Listed"}
         </span>
       ),
     },
@@ -459,12 +443,9 @@ const Shops = () => {
               setPendingId(row._id);
               setConfirmOpen(true);
             } : undefined}
-            onDelete={isTrashView ? (row) => {
+            onDelete={(row) => {
               setPendingDeleteId(row._id);
               setDeleteConfirmOpen(true);
-            } : (row) => {
-              setPendingTrashId(row._id);
-              setTrashConfirmOpen(true);
             }}
             onOthers={isTrashView ? (row) => {
               setPendingRestoreId(row._id);
@@ -505,31 +486,6 @@ const Shops = () => {
       />
 
       <ConfirmModal
-        open={trashConfirmOpen}
-        onOpenChange={setTrashConfirmOpen}
-        title="Move shop to trash?"
-        description={
-          pendingTrashShop
-            ? `"${pendingTrashShop.companyName}" will be moved to trash, unlisted, and its jobs will be closed. You can restore it later.`
-            : "This shop will be moved to trash."
-        }
-        confirmLabel="Move to Trash"
-        cancelLabel="Cancel"
-        loading={confirmLoading}
-        onConfirm={async () => {
-          if (!pendingTrashId) return;
-          setConfirmLoading(true);
-          try {
-            await handleTrash(pendingTrashId);
-            setTrashConfirmOpen(false);
-            setPendingTrashId(null);
-          } finally {
-            setConfirmLoading(false);
-          }
-        }}
-      />
-
-      <ConfirmModal
         open={restoreConfirmOpen}
         onOpenChange={setRestoreConfirmOpen}
         title="Restore shop?"
@@ -560,8 +516,8 @@ const Shops = () => {
         title="Permanently delete shop?"
         description={
           pendingDeleteShop
-            ? `"${pendingDeleteShop.companyName}" and all associated jobs will be permanently deleted. This cannot be undone.`
-            : "This shop will be permanently deleted."
+            ? `"${pendingDeleteShop.companyName}", its jobs, and their applications will be permanently deleted. This cannot be undone.`
+            : "This shop, its jobs, and their applications will be permanently deleted."
         }
         confirmLabel="Delete Permanently"
         cancelLabel="Cancel"
@@ -681,10 +637,12 @@ const Shops = () => {
                     className={`inline-flex items-center px-2 py-1 rounded-full text-[11px] font-bold ${
                       selectedShop.isBlocked
                         ? "bg-red-100 text-red-700 border border-red-200"
-                        : "bg-emerald-100 text-emerald-700 border border-emerald-200"
+                        : selectedShop.employerUnlisted
+                          ? "bg-amber-100 text-amber-700 border border-amber-200"
+                          : "bg-emerald-100 text-emerald-700 border border-emerald-200"
                     }`}
                   >
-                    {selectedShop.isBlocked ? "Unlisted" : "Listed"}
+                    {selectedShop.isBlocked ? "Unlisted" : selectedShop.employerUnlisted ? "Hidden by employer" : "Listed"}
                   </span>
                 </div>
               </div>
